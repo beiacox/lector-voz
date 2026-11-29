@@ -1,0 +1,17 @@
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/.tmp/
+android/.tmp-*.log
+android/local.properties
+android/dist/
+# AAR de sherpa-onnx (52 MB): lo descarga gw.sh
+android/app/libs/*.aar
+*.log
+.prueba-voz/
+# Clave de firma: nunca en el repositorio público
+android/keystore/
+*.jks
+.prueba-voz/
+tools/__pycache__/
