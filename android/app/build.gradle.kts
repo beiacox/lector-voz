@@ -12,8 +12,8 @@ android {
         applicationId = "app.lectorvoz"
         minSdk = 29          // Android 10: el OnePlus 8 salió con él y terminó en Android 13
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         // El OnePlus 8 (Snapdragon 865) es arm64: solo esa arquitectura (el APK pesa la mitad).
         ndk { abiFilters += listOf("arm64-v8a") }
     }

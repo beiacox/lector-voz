@@ -379,6 +379,66 @@ class Lectura(private val app: LectorApp) {
         claveLocutor = ""
     }
 
+    /** Resultado de la prueba de velocidad: cuántas veces más rápido que el habla genera la voz. */
+    data class Medicion(val veces: Float, val peorFrase: Float, val voz: String, val pasos: Int?, val hilos: Int)
+
+    private val _medicion = MutableStateFlow<Medicion?>(null)
+    val medicion: StateFlow<Medicion?> = _medicion
+    private val _midiendo = MutableStateFlow(false)
+    val midiendo: StateFlow<Boolean> = _midiendo
+
+    /**
+     * Prueba de rendimiento reproducible: sintetiza frases fijas (cortas y largas, como en una novela) con la voz,
+     * la calidad y los hilos actuales. Sirve para comprobar en el propio teléfono (p. ej. el OnePlus 8) si la
+     * voz da abasto. Devuelve el total (audio/tiempo) y la peor frase.
+     */
+    fun medirRendimiento() {
+        if (_midiendo.value) return
+        pausar()
+        _midiendo.value = true
+        scope.launch {
+            try {
+                val l = prepararLocutor() as? LocutorNeural ?: run { _medicion.value = null; return@launch }
+                val frases = listOf(
+                    "Muchos años después, frente al pelotón de fusilamiento, el coronel Aureliano Buendía había de recordar aquella tarde remota en que su padre lo llevó a conocer el hielo.",
+                    "¿Vienes?, preguntó Úrsula. Ya es tarde.",
+                    "Macondo era entonces una aldea de veinte casas de barro y cañabrava construidas a la orilla de un río de aguas diáfanas que se precipitaban por un lecho de piedras pulidas.",
+                    "No, dijo él.",
+                    "El mundo era tan reciente, que muchas cosas carecían de nombre, y para mencionarlas había que señalarlas con el dedo.",
+                )
+                var audio = 0f; var tiempo = 0f; var peor = Float.MAX_VALUE
+                val sr = l.motor.sampleRate
+                for ((n, f) in frases.withIndex()) {
+                    val t0 = System.nanoTime()
+                    val a = l.sintetizarSuelto(NormalizadorES.normalizar(f))
+                    // En la versión de depuración se guarda el audio para revisarlo desde el PC (adb pull).
+                    if (BuildConfig.DEBUG) withContext(Dispatchers.IO) {
+                        guardarWav(java.io.File(app.cacheDir, "prueba-$n.wav"), a, l.motor.sampleRate)
+                    }
+                    val t = (System.nanoTime() - t0) / 1e9f
+                    val seg = a.size.toFloat() / sr
+                    audio += seg; tiempo += t
+                    if (t > 0) peor = minOf(peor, seg / t)
+                }
+                val c = app.ajustes.config.value
+                val voz = l.motor.voz
+                _medicion.value = Medicion(audio / tiempo, peor, voz.nombre,
+                    if (voz.tipo == TipoVoz.SUPERTONIC) c.pasos else null, c.hilos)
+                android.util.Log.i("Rendimiento", "${voz.nombre} pasos=${c.pasos} hilos=${c.hilos}: total %.2f×, peor frase %.2f× (${android.os.Build.MODEL})".format(audio / tiempo, peor))
+            } finally {
+                _midiendo.value = false
+            }
+        }
+    }
+
+    private fun guardarWav(f: java.io.File, a: FloatArray, sr: Int) {
+        val b = java.nio.ByteBuffer.allocate(44 + a.size * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + a.size * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
+            .putInt(sr).putInt(sr * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(a.size * 2)
+        for (x in a) b.putShort((x.coerceIn(-1f, 1f) * 32767).toInt().toShort())
+        f.writeBytes(b.array())
+    }
+
     /** Lee una frase de muestra con la voz elegida (pantalla de voces). */
     fun probarVoz(texto: String) {
         pausar()

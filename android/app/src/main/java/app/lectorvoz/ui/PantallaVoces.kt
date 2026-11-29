@@ -109,11 +109,12 @@ fun PantallaVoces(app: LectorApp, volver: () -> Unit) {
                     }
                 }
             }
+            if (vozActual != null) item { PruebaVelocidad(app, c) }
             item { AjustesVoz(app, c, vozActual) }
             item {
                 Encabezado("Voces naturales (sin conexión)")
                 Text("Se descargan una vez y funcionan sin internet. Para el OnePlus 8 se recomienda Supertonic 3 " +
-                    "(la más natural) o Claude/Daniela si se prefiere ahorrar batería.",
+                    "(la más natural) o Claude / Sharvard si se prefiere ahorrar batería.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(CatalogoVoces.TODAS, key = { it.id }) { v ->
@@ -150,6 +151,41 @@ fun PantallaVoces(app: LectorApp, volver: () -> Unit) {
 }
 
 @Composable
+private fun PruebaVelocidad(app: LectorApp, c: Config) {
+    val m by app.lectura.medicion.collectAsState()
+    val midiendo by app.lectura.midiendo.collectAsState()
+    val es = Locale.forLanguageTag("es")
+    Card {
+        Column(Modifier.padding(16.dp)) {
+            Text("¿Va bien esta voz en mi teléfono?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Genera cinco frases de novela con la voz y la calidad actuales y mide la velocidad. Tarda unos segundos.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { app.lectura.medirRendimiento() }, enabled = !midiendo, modifier = Modifier.heightIn(min = 52.dp)) {
+                Text(if (midiendo) "Midiendo…" else "Medir velocidad en este teléfono")
+            }
+            m?.let { r ->
+                val total = String.format(es, "%.1f", r.veces)
+                val peor = String.format(es, "%.1f", r.peorFrase)
+                val veredicto = when {
+                    r.peorFrase >= 1.5f -> "Va sobrada: lectura fluida sin pausas."
+                    r.veces >= 1.3f -> "Va bien: la síntesis adelantada cubre las frases cortas más lentas."
+                    r.veces >= 1.0f -> "Va justa: puede haber pequeñas pausas." +
+                        if (r.pasos != null && r.pasos > 3) " Baja la calidad a ${r.pasos - 1}." else " Prueba una voz Piper."
+                    else -> "No da abasto: " + if (r.pasos != null && r.pasos > 2) "baja la calidad o usa una voz Piper." else "usa una voz Piper."
+                }
+                Text(
+                    "${r.voz}${r.pasos?.let { " · calidad $it" } ?: ""} · ${r.hilos} núcleos: genera $total veces más rápido que el habla " +
+                        "(la frase más lenta, $peor×). $veredicto",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun AjustesVoz(app: LectorApp, c: Config, voz: VozDescargable?) {
     Column {
         Encabezado("Ajustes de la voz")
@@ -176,7 +212,7 @@ private fun AjustesVoz(app: LectorApp, c: Config, voz: VozDescargable?) {
                 formato = { n -> "${n.roundToInt()}" + when { n < 3.5f -> " · rápida"; n < 6.5f -> " · equilibrada"; else -> " · máxima" } }) { v ->
                 app.ajustes.cambiar { it.copy(pasos = v.roundToInt()) }
             }
-            Text("Más pasos = voz más pulida pero más trabajo para el procesador. En el OnePlus 8, 4–5 es el punto ideal.",
+            Text("Más pasos = voz más pulida pero más trabajo para el procesador. En el OnePlus 8 se recomienda 4.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         FilaDeslizador("Pausa entre frases", c.pausaFrase.toFloat(), 0f..600f, pasos = 11, formato = { "${it.roundToInt()} ms" }) { v ->

@@ -11,9 +11,10 @@ funciona en cualquier Android 10 o superior (arm64).
   | Voz | Tipo | Tamaño | Notas |
   |---|---|---|---|
   | Supertonic 3 | neuronal (difusión) | 129 MB | La más natural, 10 voces F/M, 31 idiomas |
-  | Claude (México), Daniela (Argentina), Ald (México), Davefx / Sharvard / Miro (España) | Piper (VITS) | 67–116 MB | Muy rápidas, poco consumo |
+  | Claude (México), Sharvard / Davefx / Miro (España) | Piper (VITS) | 67–80 MB | Muy rápidas, poco consumo |
   | Voz del sistema | Google/Samsung… | — | Respaldo, sin descargas |
-- Síntesis por adelantado (hasta 3 frases) para que no haya silencios; mide y muestra el rendimiento.
+- Síntesis por adelantado (hasta 3 frases) para que no haya silencios; botón **«Medir velocidad en este teléfono»**.
+- Voces elegidas por pruebas de inteligibilidad (audio transcrito con Whisper); se descartaron Daniela y Ald.
 - Español natural: abreviaturas («Sr.», «pág.», «EE. UU.»), números, ordinales, romanos de capítulos,
   monedas (RD$, US$, €), rayas de diálogo convertidas en pausas.
 - Sigue leyendo con la pantalla apagada: notificación con controles, pantalla de bloqueo, botones de
